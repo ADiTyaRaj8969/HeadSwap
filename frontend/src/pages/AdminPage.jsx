@@ -9,9 +9,7 @@ import { auth, googleProvider, signInWithPopup, signInWithRedirect, signOut, onA
 // with ALLOWED_ADMIN_EMAILS in the backend .env.
 //   ⚠️  Replace the two placeholders below with your real owner Gmail addresses.
 const ALLOWED_ADMINS = {
-  'adivid198986@gmail.com':       { name: 'Aditya Raj',    role: 'Primary Admin' },
-  'nishith.kotak@gmail.com':      { name: 'Nishith Kotak', role: 'Admin' },
-  'cdparmar9824416484@gmail.com': { name: 'C D Parmar',    role: 'Admin' },
+  'adivid198986@gmail.com': { name: 'Aditya Raj', role: 'Primary Admin' },
 };
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -393,8 +391,7 @@ function Dashboard({ owner, onLogout }) {
   ];
 
   const links = [
-    { label: 'GitHub Repository', href: 'https://github.com/ADiTyaRaj8969/FaceSWAP', icon: 'github' },
-    { label: 'HuggingFace Space', href: 'https://aditya-raj19-faceswap.hf.space', icon: 'hf' },
+    { label: 'GitHub Repository', href: 'https://github.com/ADiTyaRaj8969/HeadSwap', icon: 'github' },
   ];
 
   return (

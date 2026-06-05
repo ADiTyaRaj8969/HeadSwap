@@ -1,5 +1,5 @@
 ---
-title: DeepFace Studio
+title: HeadSwap Studio
 emoji: 🎭
 colorFrom: green
 colorTo: yellow
@@ -9,11 +9,12 @@ pinned: false
 license: mit
 ---
 
-# DeepFace Studio
+# HeadSwap Studio
 
-Live demo: https://aditya-raj19-faceswap.hf.space
-
-AI-powered face swap web application with seamless hair-to-neck blending, skin tone matching, and Firebase authentication.
+AI-powered **head swap** web application: it transplants the source person's
+whole head — face identity + hairstyle + skin complexion — onto the target body
+with seamless hair-to-neck blending, whole-body skin-tone matching, and Firebase
+authentication.
 
 ## Features
 - Live camera capture or image upload for source face
@@ -142,8 +143,6 @@ All three models auto-detect and run on GPU (CUDA) when available.
 - Docker deployment (port 7860) + `startup.sh` auto-downloads models
 - CI/CD — GitHub Actions: `ci.yml` (backend pytest + frontend build), `deploy.yml` (auto-push to HuggingFace Spaces on `main`)
 - GPU + CPU auto-detection
-
-Live demo: https://aditya-raj19-faceswap.hf.space
 
 ---
 &copy; Aditya Raj 2026

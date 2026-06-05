@@ -54,7 +54,7 @@ _IMG_EXTS     = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 ALLOWED_ADMIN_EMAILS = set(filter(None, (
     e.strip().lower() for e in
     (os.environ.get("ALLOWED_ADMIN_EMAILS")
-     or "adivid198986@gmail.com,nishith.kotak@gmail.com,cdparmar9824416484@gmail.com").split(",")
+     or "adivid198986@gmail.com").split(",")
 )))
 
 # Primary admin(s) — full control incl. DELETE. Other allowlisted admins can
@@ -65,8 +65,8 @@ PRIMARY_ADMIN_EMAILS = set(filter(None, (
 )))
 
 # Firebase Web API key — used to verify the owner's Google ID token server-side.
-FIREBASE_API_KEY = os.environ.get(
-    "FIREBASE_API_KEY", "AIzaSyCF9t3xPf_Se4qkqAHFRoW-YqG8LfoQIpo")
+# Set FIREBASE_API_KEY in .env to YOUR Firebase project's web API key.
+FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY", "")
 
 # Optional legacy passwords (break-glass). Empty by default — Google is primary.
 ADMIN_PASSWORDS = set(filter(None, (
