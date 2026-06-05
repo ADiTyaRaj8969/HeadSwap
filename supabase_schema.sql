@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════════════════
--- DeepFace Studio — Supabase schema
+-- HeadSwap Studio — Supabase schema
 -- Run this once in your Supabase project:  SQL Editor → New query → paste → Run
 -- ════════════════════════════════════════════════════════════════════════════
 

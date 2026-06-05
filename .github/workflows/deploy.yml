@@ -17,19 +17,20 @@ jobs:
 
       - name: Configure git
         run: |
-          git config user.email "adivid198986@gmail.com"
-          git config user.name  "aditya-rAj19"
+          git config user.email "actions@github.com"
+          git config user.name  "github-actions"
 
       - name: Push to Hugging Face Spaces
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_USER: aditya-rAj19
-          HF_SPACE: FaceSWAP
+          HF_USER: ${{ vars.HF_USER }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
         run: |
-          if [ -z "$HF_TOKEN" ]; then
-            echo "::error::HF_TOKEN secret is empty or not set."
-            echo "Add it at: GitHub repo -> Settings -> Secrets and variables -> Actions -> New repository secret"
-            echo "Name: HF_TOKEN   Value: a Hugging Face token with WRITE access (huggingface.co -> Settings -> Access Tokens)"
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_USER" ] || [ -z "$HF_SPACE" ]; then
+            echo "::error::Missing HF config. Set these in GitHub repo -> Settings -> Secrets and variables -> Actions:"
+            echo "  Secret   HF_TOKEN  = a Hugging Face token with WRITE access (huggingface.co -> Settings -> Access Tokens)"
+            echo "  Variable HF_USER   = your Hugging Face username"
+            echo "  Variable HF_SPACE  = your Space name (e.g. HeadSwap)"
             exit 1
           fi
           # Token-in-URL auth. Force-push the repo to the Space.
