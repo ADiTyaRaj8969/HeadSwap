@@ -37,7 +37,8 @@ from core.detector import detect_faces, _get_insightface, align_face_upright, pa
 from core.swapper import swap_face_insightface
 from core.skin_tone import analyze_skin_tone
 from core.super_res import restore_faces, upscale_image
-from core.head_swap import swap_hair, match_skin_to_source, transfer_glasses
+from core.head_swap import (swap_hair, transfer_neck, match_skin_to_source,
+                            transfer_glasses)
 from core.hair_transfer import transfer_hair
 from core.blender import laplacian_blend
 from core.quality_checker import compute_quality_score
@@ -774,6 +775,14 @@ def api_swap():
                 swapped = swap_hair(swapped, source, target, include_face=False)
         except Exception as e:
             print(f"[swap] hair compose error: {e}")
+
+        # 5b. NECK — transplant the SOURCE's neck so the head swap carries the
+        #     whole head→neck, then fade it into the target's shoulders/body. The
+        #     final skin-tone pass unifies its tone with the rest of the body.
+        try:
+            swapped = transfer_neck(swapped, source, target)
+        except Exception as e:
+            print(f"[swap] neck transfer error: {e}")
 
         # 6. Glasses — carry the source's spectacles over (no-op if none).
         try:

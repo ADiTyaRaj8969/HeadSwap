@@ -297,6 +297,113 @@ def swap_hair(
         return swapped
 
 
+def transfer_neck(
+    swapped: np.ndarray,
+    source: np.ndarray,
+    target: np.ndarray,
+    feather: float = 0.03,
+) -> np.ndarray:
+    """
+    Transplant the SOURCE's neck onto the face-swapped result, so the head swap
+    carries the source's neck (not just face + hair) and the whole head→neck
+    reads as one person. The source neck is:
+      1. parsed with BiSeNet (neck + necklace classes),
+      2. warped into the target frame by the SAME face-aligned similarity
+         transform used for the head (eyes/nose/mouth keypoints),
+      3. clamped to a plausible neck column just below the target's jaw,
+      4. lighting-matched to the scene, then feather-blended over the result,
+      5. faded out along its BOTTOM edge so it melts into the target's
+         shoulders/body instead of ending in a hard horizontal seam.
+
+    Pose-sensitive (works best when source and target face the same way). Safe:
+    returns `swapped` unchanged on any detection/transform/parse failure. The
+    final skin-tone pass unifies the transplanted neck with the body tone.
+    """
+    app = _get_insightface()
+    if app is None:
+        return swapped
+    try:
+        src_faces = app.get(source)
+        tgt_faces = app.get(target)
+        if not src_faces or not tgt_faces:
+            print("[head_swap] face(s) not detected — skipping neck transfer")
+            return swapped
+        area = lambda f: (f.bbox[2] - f.bbox[0]) * (f.bbox[3] - f.bbox[1])
+        sf = max(src_faces, key=area)
+        tf = max(tgt_faces, key=area)
+
+        M, _ = cv2.estimateAffinePartial2D(
+            np.asarray(sf.kps, np.float32), np.asarray(tf.kps, np.float32),
+            method=cv2.LMEDS)
+        if M is None:
+            return swapped
+
+        # Source neck (skin of the neck + any necklace), generous downward crop
+        # so a long/visible neck isn't cut before parsing.
+        neck = _parse_region_mask(source, sf.bbox, _NECK_ONLY_CLASSES,
+                                  up=0.0, down=2.2, side=0.6)
+        if neck.max() <= 0:
+            print("[head_swap] empty source neck mask — skipping")
+            return swapped
+
+        h, w = swapped.shape[:2]
+        warped_src  = cv2.warpAffine(source, M, (w, h), flags=cv2.INTER_LINEAR)
+        warped_neck = cv2.warpAffine(neck, M, (w, h), flags=cv2.INTER_LINEAR)
+
+        # Confine to a neck column starting BELOW the jaw (the parser already
+        # owns the face), so a pose/scale mismatch can't drop neck pixels onto
+        # the cheeks or the background.
+        tx1, ty1, tx2, ty2 = [int(v) for v in tf.bbox]
+        tbw, tbh = tx2 - tx1, ty2 - ty1
+        region = np.zeros((h, w), np.float32)
+        rx1 = max(0, tx1 - int(tbw * 0.45)); rx2 = min(w, tx2 + int(tbw * 0.45))
+        ry1 = max(0, ty1 + int(tbh * 0.62)); ry2 = min(h, ty2 + int(tbh * 2.4))
+        region[ry1:ry2, rx1:rx2] = 1.0
+        warped_neck *= region
+        if warped_neck.max() <= 0:
+            return swapped
+
+        # Keep the largest connected neck region (drop stray parse specks).
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(
+            (warped_neck > 0.5).astype(np.uint8), connectivity=8)
+        if n > 1:
+            biggest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+            warped_neck = (labels == biggest).astype(np.float32)
+
+        binm = (warped_neck > 0.5).astype(np.float32)
+        if int(binm.sum()) < 200:
+            return swapped
+
+        # Match the source neck's exposure to the scene so it isn't a cut-out.
+        warped_src = _match_lighting(warped_src, swapped, binm)
+
+        # Feather the edge, then fade the BOTTOM rows to 0 so the transplanted
+        # neck dissolves into the target's chest/shoulders (no horizontal seam).
+        er = max(2, int(min(h, w) * 0.006))
+        solid = cv2.erode(binm, np.ones((er, er), np.uint8))
+        k = max(3, int(min(h, w) * feather) | 1)
+        alpha = cv2.GaussianBlur(solid, (k, k), 0)
+
+        ys = np.where(binm.any(axis=1))[0]
+        if ys.size:
+            y_top, y_bot = int(ys.min()), int(ys.max())
+            fade_h = max(1, int((y_bot - y_top) * 0.35))
+            ramp = np.ones((h, 1), np.float32)
+            for i in range(fade_h):
+                yy = y_bot - i
+                if 0 <= yy < h:
+                    ramp[yy, 0] = i / float(fade_h)
+            alpha = alpha * ramp
+
+        a3 = np.stack([np.clip(alpha, 0.0, 1.0)] * 3, axis=-1)
+        out = (warped_src.astype(np.float32) * a3 +
+               swapped.astype(np.float32) * (1.0 - a3))
+        return np.clip(out, 0, 255).astype(np.uint8)
+    except Exception as e:
+        print(f"[head_swap] neck transfer error: {e}")
+        return swapped
+
+
 def _body_skin_mask(img: np.ndarray, seed_mask: np.ndarray,
                     face_bbox=None) -> np.ndarray:
     """
